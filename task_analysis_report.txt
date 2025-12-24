@@ -1,0 +1,48 @@
+======================================================================
+TASK ANALYSIS REPORT
+======================================================================
+Generated: 2025-12-24 16:37:18
+
+[STATS] TASK STATISTICS
+----------------------------------------------------------------------
+Total Tasks:           10
+Completed Tasks:       3
+Incomplete Tasks:      7
+Completion Rate:       30.0%
+
+[URGENCY] URGENCY BREAKDOWN
+----------------------------------------------------------------------
+Urgent       Tasks:    1 ( 10.0%)
+High         Tasks:    4 ( 40.0%)
+Medium       Tasks:    2 ( 20.0%)
+Low          Tasks:    3 ( 30.0%)
+
+[CATEGORY] CATEGORY BREAKDOWN
+----------------------------------------------------------------------
+Work         Tasks:    4 ( 40.0%)
+Study        Tasks:    3 ( 30.0%)
+Private      Tasks:    3 ( 30.0%)
+
+[DUE DATE] DUE DATE ANALYSIS
+----------------------------------------------------------------------
+Overdue Tasks:         3
+Due Today:             2
+Due in Next 7 Days:    2
+Due Later:             0
+
+OVERDUE TASKS:
+  • Check the new DB with SQLite3 for Erik (1 days overdue)
+  • Collect the package from the Post Office (1 days overdue)
+  • Test Gemini Chrome extension (1 days overdue)
+
+[ACTION] NEXT ACTION REQUIRED
+----------------------------------------------------------------------
+Task:                  Check the new DB with SQLite3 for Erik
+Urgency:               Low
+Category:              Study
+Due Date:              2025-12-23
+Status:                [WARNING] OVERDUE by 1 days
+
+======================================================================
+END OF REPORT
+======================================================================

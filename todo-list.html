@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+    <!-- Favicon with checkmark icon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23667eea' width='100' height='100'/><text x='50' y='70' font-size='80' font-weight='bold' text-anchor='middle' fill='white'>✓</text></svg>" />
+    <style>
+        /* CSS Variables for Light/Dark Mode Theme System */
+        :root {
+            --bg-gradient-start: #667eea;
+            --bg-gradient-end: #764ba2;
+            --container-bg: #ffffff;
+            --text-color: #333333;
+            --text-secondary: #666666;
+            --border-color: #e0e0e0;
+            --input-bg: #ffffff;
+            --task-item-bg: #f9f9f9;
+            --task-item-hover: #f0f0f0;
+        }
+
+        /* Dark Mode Theme Variables */
+        [data-theme="dark"] {
+            --bg-gradient-start: #1a1a2e;
+            --bg-gradient-end: #16213e;
+            --container-bg: #0f3460;
+            --text-color: #e8e8e8;
+            --text-secondary: #b0b0b0;
+            --border-color: #2a2a3e;
+            --input-bg: #1a1a2e;
+            --task-item-bg: #16213e;
+            --task-item-hover: #1a2744;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-color);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* RTL Support - Flip gradient direction for right-to-left layouts */
+        [dir="rtl"] body {
+            background: linear-gradient(225deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+        }
+
+        /* Main container - expanded to 1200px for table layout with more task space */
+        .container {
+            background: var(--container-bg);
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 1200px;
+            overflow: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 15px;
+        }
+
+        /* Header controls container for theme and direction toggles */
+        .header-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        /* Toggle buttons for dark mode and RTL */
+        .toggle-btn {
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .toggle-btn:active {
+            transform: translateY(0);
+        }
+
+        .toggle-icon {
+            font-size: 16px;
+        }
+
+        .content {
+            padding: 25px;
+            color: var(--text-color);
+        }
+
+        /* RTL (Right-to-Left) Support - Flips layout direction */
+        [dir="rtl"] {
+            direction: rtl;
+            text-align: right;
+        }
+
+        [dir="rtl"] .input-group {
+            flex-direction: row-reverse;
+        }
+
+        [dir="rtl"] .toggle-btn {
+            flex-direction: row-reverse;
+        }
+
+        [dir="rtl"] .task-checkbox {
+            margin-right: 0;
+            margin-left: 12px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        #taskInput {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            background: var(--input-bg);
+            color: var(--text-color);
+            transition: border-color 0.3s ease, background-color 0.3s ease;
+        }
+
+        #taskInput:focus {
+            outline: none;
+            border-color: var(--bg-gradient-start);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* Enhance task input visibility in dark mode */
+        [data-theme="dark"] #taskInput {
+            background-color: #1a2744;
+            color: #e8e8e8;
+            border-color: #4a6fa5;
+        }
+
+        [data-theme="dark"] #taskInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        [data-theme="dark"] #taskInput::placeholder {
+            color: #8a9bb8;
+        }
+
+        #categorySelect, #urgencySelect, #dueDateInput {
+            padding: 12px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            background: var(--input-bg);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: border-color 0.3s ease, background-color 0.3s ease;
+            min-width: 120px;
+        }
+
+        #categorySelect:focus, #urgencySelect:focus, #dueDateInput:focus {
+            outline: none;
+            border-color: var(--bg-gradient-start);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* Enhance category and urgency select visibility in dark mode */
+        [data-theme="dark"] #categorySelect,
+        [data-theme="dark"] #urgencySelect {
+            background-color: #1a2744;
+            color: #e8e8e8;
+            border-color: #4a6fa5;
+        }
+
+        [data-theme="dark"] #categorySelect:focus,
+        [data-theme="dark"] #urgencySelect:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        #dueDateInput {
+            cursor: text;
+        }
+
+        /* Enhance calendar icon visibility in dark mode */
+        [data-theme="dark"] #dueDateInput::-webkit-calendar-picker-indicator {
+            filter: invert(1) brightness(1.2);
+            cursor: pointer;
+        }
+
+        /* Firefox calendar icon in dark mode */
+        [data-theme="dark"] #dueDateInput::placeholder-shown {
+            color: #b0b0b0;
+        }
+
+        /* Improve date input field visibility in dark mode */
+        [data-theme="dark"] #dueDateInput {
+            background-color: #1a2744;
+            color: #e8e8e8;
+            border-color: #4a6fa5;
+        }
+
+        [data-theme="dark"] #dueDateInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        /* Responsive design for small screens */
+        @media (max-width: 480px) {
+            .input-group {
+                flex-direction: column;
+            }
+
+            #taskInput {
+                width: 100%;
+                min-width: unset;
+            }
+
+            #categorySelect, #urgencySelect, #dueDateInput {
+                width: 100%;
+                min-width: unset;
+            }
+        }
+
+        /* Responsive design for medium screens (tablets) */
+        @media (max-width: 768px) {
+            .container {
+                max-width: 95vw;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .header {
+                padding: 25px 20px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+
+        #addBtn {
+            padding: 12px 25px;
+            background: var(--bg-gradient-start);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        #addBtn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.5);
+        }
+
+        #addBtn:active {
+            transform: translateY(0);
+        }
+
+        /* Enhance Add button in dark mode */
+        [data-theme="dark"] #addBtn {
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+        }
+
+        [data-theme="dark"] #addBtn:hover {
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.7);
+        }
+
+        /* Table Styles */
+        #taskTable {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            background: var(--container-bg);
+            color: var(--text-color);
+        }
+
+        #taskTable thead {
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            color: white;
+        }
+
+        #taskTable th {
+            padding: 15px 10px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        #taskTable th:hover {
+            background: rgba(255, 255, 255, 0.1);
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        #taskTable th.sortable {
+            cursor: pointer;
+        }
+
+        /* Sort indicator styling */
+        #taskTable th .sort-indicator {
+            display: inline-block;
+            margin-left: 8px;
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        #taskTable th:hover .sort-indicator {
+            opacity: 0.6;
+        }
+
+        #taskTable th.sort-asc .sort-indicator {
+            opacity: 1;
+            content: ' ↑';
+        }
+
+        #taskTable th.sort-desc .sort-indicator {
+            opacity: 1;
+            content: ' ↓';
+        }
+
+        [dir="rtl"] #taskTable th {
+            text-align: right;
+        }
+
+        [dir="rtl"] #taskTable th .sort-indicator {
+            margin-left: 0;
+            margin-right: 8px;
+        }
+
+        #taskTable td {
+            padding: 12px 10px;
+            border: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        [dir="rtl"] #taskTable td {
+            text-align: right;
+        }
+
+        #taskTable tbody tr {
+            background: var(--task-item-bg);
+            transition: all 0.3s ease;
+        }
+
+        #taskTable tbody tr:hover {
+            background: var(--task-item-hover);
+            transform: translateX(3px);
+        }
+
+        [dir="rtl"] #taskTable tbody tr:hover {
+            transform: translateX(-3px);
+        }
+
+        #taskTable tbody tr.completed {
+            opacity: 0.6;
+        }
+
+        #taskTable tbody tr.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        #taskTable tbody tr.task-overdue {
+            background: #fef2f2;
+            border-left: 4px solid #dc2626;
+        }
+
+        [data-theme="dark"] #taskTable tbody tr.task-overdue {
+            background: #3a1a1a;
+            border-left: 4px solid #dc2626;
+        }
+
+        #taskTable tbody tr.task-overdue .task-text {
+            color: #7f1d1d;
+            font-weight: 500;
+        }
+
+        [data-theme="dark"] #taskTable tbody tr.task-overdue .task-text {
+            color: #fca5a5;
+        }
+
+        /* Column widths */
+        #taskTable th:nth-child(1),
+        #taskTable td:nth-child(1) {
+            width: 50px;
+            text-align: center;
+        }
+
+        #taskTable th:nth-child(2),
+        #taskTable td:nth-child(2) {
+            min-width: 250px;
+        }
+
+        #taskTable th:nth-child(3),
+        #taskTable td:nth-child(3) {
+            width: 120px;
+        }
+
+        #taskTable th:nth-child(4),
+        #taskTable td:nth-child(4) {
+            width: 120px;
+        }
+
+        #taskTable th:nth-child(5),
+        #taskTable td:nth-child(5) {
+            width: 150px;
+        }
+
+        #taskTable th:nth-child(6),
+        #taskTable td:nth-child(6) {
+            width: 100px;
+            text-align: center;
+        }
+
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+        }
+
+        .task-text {
+            font-size: 16px;
+            color: var(--text-color);
+            word-break: break-word;
+            transition: all 0.3s ease;
+        }
+
+        /* Category badge styles */
+        .task-category {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Category color variants */
+        .category-private {
+            background: #e8d5ff;
+            color: #6b21a8;
+            border-left: 3px solid #6b21a8;
+        }
+
+        .category-work {
+            background: #dbeafe;
+            color: #0c4a6e;
+            border-left: 3px solid #0c4a6e;
+        }
+
+        .category-family {
+            background: #fce7f3;
+            color: #831843;
+            border-left: 3px solid #831843;
+        }
+
+        /* Study category - orange/amber color for learning activities */
+        .category-study {
+            background: #fed7aa;
+            color: #92400e;
+            border-left: 3px solid #92400e;
+        }
+
+        /* Urgency badge styles - color-coded by urgency level */
+        .urgency-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Urgency color variants */
+        .urgency-urgent {
+            background: #fee2e2;
+            color: #dc2626;
+            border-left: 3px solid #dc2626;
+        }
+
+        .urgency-high {
+            background: #ffedd5;
+            color: #ea580c;
+            border-left: 3px solid #ea580c;
+        }
+
+        .urgency-medium {
+            background: #fef3c7;
+            color: #ca8a04;
+            border-left: 3px solid #ca8a04;
+        }
+
+        .urgency-low {
+            background: #dcfce7;
+            color: #16a34a;
+            border-left: 3px solid #16a34a;
+        }
+
+        /* Overdue indicator - warning label shown for past due tasks */
+        .overdue-indicator {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #fee2e2;
+            color: #dc2626;
+            border-left: 3px solid #dc2626;
+            margin-left: 4px;
+        }
+
+        /* Due date display styling */
+        .due-date-display {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            background: #f3f4f6;
+            color: #374151;
+            border-left: 3px solid #d1d5db;
+            transition: all 0.3s ease;
+        }
+
+        /* Dark mode styling for due date display */
+        [data-theme="dark"] .due-date-display {
+            background: #2a3f5f;
+            color: #e3f2fd;
+            border-left: 3px solid #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+            filter: brightness(1.1);
+        }
+
+        .delete-btn {
+            padding: 6px 12px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .delete-btn:hover {
+            background: #ff5252;
+            transform: scale(1.05);
+        }
+
+        /* Mobile responsive - convert table to cards */
+        @media (max-width: 768px) {
+            #taskTable thead {
+                display: none;
+            }
+
+            #taskTable,
+            #taskTable tbody,
+            #taskTable tr,
+            #taskTable td {
+                display: block;
+                width: 100%;
+            }
+
+            #taskTable tr {
+                margin-bottom: 15px;
+                border: 1px solid var(--border-color);
+                border-radius: 8px;
+                padding: 10px;
+                background: var(--task-item-bg);
+            }
+
+            #taskTable td {
+                border: none;
+                padding: 8px 5px;
+                text-align: left !important;
+            }
+
+            [dir="rtl"] #taskTable td {
+                text-align: right !important;
+            }
+
+            #taskTable td:before {
+                content: attr(data-label);
+                font-weight: 600;
+                display: inline-block;
+                width: 120px;
+                margin-right: 10px;
+                color: var(--text-secondary);
+            }
+
+            [dir="rtl"] #taskTable td:before {
+                margin-right: 0;
+                margin-left: 10px;
+            }
+
+            #taskTable td:nth-child(1):before {
+                content: "Complete: ";
+            }
+
+            #taskTable td:nth-child(2):before {
+                content: "Task: ";
+            }
+
+            #taskTable td:nth-child(3):before {
+                content: "Category: ";
+            }
+
+            #taskTable td:nth-child(4):before {
+                content: "Urgency: ";
+            }
+
+            #taskTable td:nth-child(5):before {
+                content: "Due Date: ";
+            }
+
+            #taskTable td:nth-child(6):before {
+                content: "Actions: ";
+            }
+
+            #taskTable td:nth-child(6) {
+                text-align: center !important;
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .task-count {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .task-count-text {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        /* Progress bar for task completion */
+        .progress-container {
+            width: 100%;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .progress-text {
+            font-size: 13px;
+            color: var(--bg-gradient-start);
+            font-weight: 600;
+        }
+
+        @media (max-width: 480px) {
+            .task-count {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .task-count-text {
+                width: 100%;
+                min-width: unset;
+            }
+
+            #clearAllBtn {
+                width: 100%;
+            }
+        }
+
+        #clearAllBtn {
+            padding: 8px 16px;
+            background: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        #clearAllBtn:hover {
+            background: #f57c00;
+            transform: scale(1.05);
+        }
+
+        #clearAllBtn:active {
+            transform: scale(0.95);
+        }
+
+        #clearAllBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .completion-emoji {
+            display: inline-block;
+            margin-left: 8px;
+            font-size: 20px;
+            animation: clap 0.6s ease-in-out;
+        }
+
+        @keyframes clap {
+            0% {
+                transform: scale(0) rotate(-30deg);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2) rotate(0deg);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        #celebration {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .celebration-emoji {
+            position: absolute;
+            font-size: 40px;
+            animation: celebrate 2s ease-out forwards;
+        }
+
+        @keyframes celebrate {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(0.5) rotate(360deg);
+            }
+        }
+
+        .celebration-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            pointer-events: none;
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+            z-index: 1001;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        /* Loader overlay and spinner styles */
+        #analysisLoader {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #analysisLoader.show {
+            display: flex;
+        }
+
+        .loader-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loader-text {
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* Edit dialog modal styles */
+        #editModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1500;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #editModal.show {
+            display: flex;
+        }
+
+        .edit-dialog {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        .edit-dialog h2 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .edit-form-group {
+            margin-bottom: 20px;
+        }
+
+        .edit-form-group label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .edit-form-group input,
+        .edit-form-group select,
+        .edit-form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s ease;
+        }
+
+        .edit-form-group input:focus,
+        .edit-form-group select:focus,
+        .edit-form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .edit-form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .edit-checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .edit-checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .edit-checkbox-group label {
+            margin: 0;
+            text-transform: none;
+        }
+
+        .edit-dialog-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+            justify-content: flex-end;
+        }
+
+        .edit-dialog-buttons button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-update {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-update:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-update:active {
+            transform: translateY(0);
+        }
+
+        .btn-cancel {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-cancel:hover {
+            background: #d0d0d0;
+        }
+
+        /* Make task description clickable */
+        .task-text {
+            cursor: pointer;
+            color: #667eea;
+            text-decoration: underline;
+            transition: color 0.3s ease;
+        }
+
+        .task-text:hover {
+            color: #764ba2;
+        }
+
+        @media (max-width: 600px) {
+            .edit-dialog {
+                padding: 20px;
+                width: 95%;
+            }
+
+            .edit-dialog h2 {
+                font-size: 20px;
+            }
+
+            .edit-dialog-buttons {
+                flex-direction: column;
+            }
+
+            .edit-dialog-buttons button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✓ My Tasks</h1>
+            <p>Stay organized and get things done</p>
+            <div class="header-controls">
+                <button id="themeToggle" class="toggle-btn">
+                    <span class="toggle-icon">🌙</span>
+                    <span>Dark Mode</span>
+                </button>
+                <button id="directionToggle" class="toggle-btn">
+                    <span class="toggle-icon">↔️</span>
+                    <span>RTL</span>
+                </button>
+                <button id="analysisBtn" class="toggle-btn">
+                    <span class="toggle-icon">📊</span>
+                    <span>Analytics</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Input group with task input, category, urgency, and due date selectors -->
+            <div class="input-group">
+                <input
+                    type="text"
+                    id="taskInput"
+                    placeholder="Add a new task..."
+                    autocomplete="off"
+                />
+                <!-- Category dropdown selector with all available categories -->
+                <select id="categorySelect">
+                    <option value="private">Private</option>
+                    <option value="work">Work</option>
+                    <option value="family">Family</option>
+                    <option value="study">Study</option>
+                </select>
+                <!-- Urgency level dropdown - determines task priority -->
+                <select id="urgencySelect">
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                    <option value="high">High</option>
+                    <option value="urgent">Urgent</option>
+                </select>
+                <!-- Due date picker - allows users to set when task should be completed (calendar icon appears on supported browsers) -->
+                <input
+                    type="date"
+                    id="dueDateInput"
+                    required
+                />
+                <button id="addBtn">Add</button>
+            </div>
+
+            <div id="taskContainer">
+                <table id="taskTable">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th class="sortable" onclick="sortTasks('text')">Task Description<span class="sort-indicator"></span></th>
+                            <th class="sortable" onclick="sortTasks('category')">Task Category<span class="sort-indicator"></span></th>
+                            <th class="sortable" onclick="sortTasks('urgency')">Task Urgency<span class="sort-indicator"></span></th>
+                            <th class="sortable" onclick="sortTasks('dueDate')">Task Due Date<span class="sort-indicator"></span></th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taskTableBody"></tbody>
+                </table>
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">🎉</div>
+                    <p>No tasks yet. Add one to get started!</p>
+                </div>
+            </div>
+
+            <!-- Task counter with progress visualization -->
+            <div id="taskCount" class="task-count">
+                <span class="task-count-text"></span>
+                <button id="clearAllBtn" style="display: none;">Clear All</button>
+            </div>
+            <!-- Progress bar showing completion percentage -->
+            <div id="progressContainer" class="progress-container">
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <div class="progress-text" id="progressText">0% Complete</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="celebration"></div>
+
+    <!-- Analysis loader overlay -->
+    <div id="analysisLoader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Analyzing your tasks...</div>
+    </div>
+
+    <!-- Edit task modal dialog -->
+    <div id="editModal">
+        <div class="edit-dialog">
+            <h2>Edit Task</h2>
+            <form id="editForm">
+                <div class="edit-form-group">
+                    <label for="editTaskText">Task Description</label>
+                    <textarea id="editTaskText" required placeholder="What do you need to do?"></textarea>
+                </div>
+
+                <div class="edit-form-group">
+                    <label for="editTaskCategory">Category</label>
+                    <select id="editTaskCategory" required>
+                        <option value="private">Private</option>
+                        <option value="work">Work</option>
+                        <option value="family">Family</option>
+                        <option value="study">Study</option>
+                    </select>
+                </div>
+
+                <div class="edit-form-group">
+                    <label for="editTaskUrgency">Urgency</label>
+                    <select id="editTaskUrgency" required>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+
+                <div class="edit-form-group">
+                    <label for="editTaskDueDate">Due Date</label>
+                    <input type="date" id="editTaskDueDate" required />
+                </div>
+
+                <div class="edit-form-group edit-checkbox-group">
+                    <input type="checkbox" id="editTaskCompleted" />
+                    <label for="editTaskCompleted">Mark as completed</label>
+                </div>
+
+                <div class="edit-dialog-buttons">
+                    <button type="button" class="btn-cancel" onclick="closeEditDialog()">Cancel</button>
+                    <button type="button" class="btn-update" onclick="updateTask()">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Load tasks from Local Storage or initialize empty array
+        let tasks = JSON.parse(localStorage.getItem('todos')) || [];
+
+        // Migrate existing tasks to include new urgency and dueDate fields if missing
+        tasks = tasks.map(task => {
+            if (!task.urgency) {
+                task.urgency = 'medium';
+            }
+            if (!task.dueDate) {
+                // Set default due date to 7 days from now
+                const futureDate = new Date();
+                futureDate.setDate(futureDate.getDate() + 7);
+                task.dueDate = futureDate.toISOString().split('T')[0];
+            }
+            return task;
+        });
+        saveTasks();
+
+        // DOM element references
+        const taskInput = document.getElementById('taskInput');
+        const categorySelect = document.getElementById('categorySelect');
+        const urgencySelect = document.getElementById('urgencySelect');
+        const dueDateInput = document.getElementById('dueDateInput');
+        const addBtn = document.getElementById('addBtn');
+        const taskTableBody = document.getElementById('taskTableBody');
+        const taskTable = document.getElementById('taskTable');
+        const emptyState = document.getElementById('emptyState');
+        const taskCount = document.getElementById('taskCount');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const taskCountText = document.querySelector('.task-count-text');
+        const celebration = document.getElementById('celebration');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const themeToggle = document.getElementById('themeToggle');
+        const directionToggle = document.getElementById('directionToggle');
+        const analysisBtn = document.getElementById('analysisBtn');
+        const analysisLoader = document.getElementById('analysisLoader');
+        const editModal = document.getElementById('editModal');
+        const editForm = document.getElementById('editForm');
+        const editTaskText = document.getElementById('editTaskText');
+        const editTaskCategory = document.getElementById('editTaskCategory');
+        const editTaskUrgency = document.getElementById('editTaskUrgency');
+        const editTaskDueDate = document.getElementById('editTaskDueDate');
+        const editTaskCompleted = document.getElementById('editTaskCompleted');
+
+        // Track the current task being edited
+        let currentEditingTaskId = null;
+
+        // Track sorting state
+        let currentSortColumn = null;
+        let sortDirection = 'asc'; // 'asc' or 'desc'
+
+        // Event listeners
+        addBtn.addEventListener('click', addTask);
+        clearAllBtn.addEventListener('click', clearAllTasks);
+        themeToggle.addEventListener('click', toggleTheme);
+        directionToggle.addEventListener('click', toggleDirection);
+        analysisBtn.addEventListener('click', runAnalysis);
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        // Initialize the app by setting minimum date for date picker and rendering tasks
+        initializeApp();
+
+        /**
+         * Load tasks from server via Flask API
+         * Fetches all tasks from SQLite database and updates local state
+         * Falls back to localStorage if server is unavailable
+         */
+        async function loadTasksFromServer() {
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const serverTasks = await response.json();
+                    tasks = serverTasks;
+                    saveTasks(); // Update localStorage cache
+                    renderTasks();
+                    console.log('Tasks loaded from server successfully');
+                } else {
+                    console.error('Failed to load tasks from server:', response.status, response.statusText);
+                    // Fall back to localStorage
+                    renderTasks();
+                }
+            } catch (error) {
+                console.error('Error loading tasks from server:', error);
+                // Fall back to localStorage (tasks already loaded from localStorage at initialization)
+                renderTasks();
+            }
+        }
+
+        /**
+         * Initialize the application - set date picker constraints, theme, direction and render tasks
+         */
+        async function initializeApp() {
+            // Set the minimum date to today to prevent selecting past dates
+            const today = new Date().toISOString().split('T')[0];
+            dueDateInput.min = today;
+            dueDateInput.value = today; // Pre-fill with today's date
+
+            // Initialize theme and direction from localStorage
+            initializeTheme();
+
+            // Load tasks from server first, then render
+            await loadTasksFromServer();
+        }
+
+        /**
+         * Initialize theme and direction from localStorage
+         */
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const savedDirection = localStorage.getItem('direction') || 'ltr';
+
+            // Apply saved theme
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+            updateThemeButton(savedTheme);
+
+            // Apply saved direction
+            document.documentElement.setAttribute('dir', savedDirection);
+            updateDirectionButton(savedDirection);
+        }
+
+        /**
+         * Toggle between light and dark themes
+         */
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+            if (newTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+
+            localStorage.setItem('theme', newTheme);
+            updateThemeButton(newTheme);
+        }
+
+        /**
+         * Update theme button text based on current theme
+         */
+        function updateThemeButton(theme) {
+            const icon = themeToggle.querySelector('.toggle-icon');
+            const text = themeToggle.querySelector('span:last-child');
+
+            if (theme === 'dark') {
+                icon.textContent = '☀️';
+                text.textContent = 'Light Mode';
+            } else {
+                icon.textContent = '🌙';
+                text.textContent = 'Dark Mode';
+            }
+        }
+
+        /**
+         * Toggle between LTR and RTL directions
+         */
+        function toggleDirection() {
+            const currentDirection = document.documentElement.getAttribute('dir');
+            const newDirection = currentDirection === 'rtl' ? 'ltr' : 'rtl';
+
+            document.documentElement.setAttribute('dir', newDirection);
+            localStorage.setItem('direction', newDirection);
+            updateDirectionButton(newDirection);
+        }
+
+        /**
+         * Update direction button text based on current direction
+         */
+        function updateDirectionButton(direction) {
+            const text = directionToggle.querySelector('span:last-child');
+            text.textContent = direction === 'rtl' ? 'LTR' : 'RTL';
+        }
+
+        /**
+         * Add a new task with category, urgency, and due date
+         * Updates local state immediately and syncs to server in background
+         */
+        async function addTask() {
+            const taskText = taskInput.value.trim();
+            const selectedDueDate = dueDateInput.value;
+
+            // Validate that task input is not empty
+            if (taskText === '') {
+                alert('Please enter a task description');
+                taskInput.focus();
+                return;
+            }
+
+            // Validate that due date is selected
+            if (!selectedDueDate) {
+                alert('Please select a due date for the task');
+                dueDateInput.focus();
+                return;
+            }
+
+            // Validate that due date is not in the past
+            if (!validateDueDate(selectedDueDate)) {
+                alert('Due date cannot be in the past. Please select today or a future date.');
+                dueDateInput.focus();
+                return;
+            }
+
+            // Create new task object with category, urgency, and due date
+            const newTask = {
+                id: Date.now(),
+                text: taskText,
+                category: categorySelect.value, // Get selected category (Private, Work, Family, Study)
+                urgency: urgencySelect.value, // Get selected urgency (Urgent, High, Medium, Low)
+                dueDate: selectedDueDate, // Get selected due date in YYYY-MM-DD format
+                completed: false
+            };
+
+            // Add task to local array and localStorage immediately (for instant UI)
+            tasks.push(newTask);
+            saveTasks();
+            renderTasks();
+
+            // Reset form fields to defaults
+            taskInput.value = '';
+            categorySelect.value = 'private';
+            urgencySelect.value = 'medium';
+            dueDateInput.value = new Date().toISOString().split('T')[0];
+            taskInput.focus();
+
+            // Sync to server in background
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(newTask)
+                });
+
+                if (!response.ok) {
+                    console.error('Failed to add task to server:', response.status, response.statusText);
+                }
+            } catch (error) {
+                console.error('Error adding task to server:', error);
+            }
+        }
+
+        /**
+         * Delete a task by ID
+         * Removes from local state immediately and syncs to server in background
+         */
+        async function deleteTask(id) {
+            // Remove from local array and localStorage immediately
+            tasks = tasks.filter(task => task.id !== id);
+            saveTasks();
+            renderTasks();
+
+            // Sync to server in background
+            try {
+                const response = await fetch(`/api/tasks/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    console.error('Failed to delete task from server:', response.status, response.statusText);
+                }
+            } catch (error) {
+                console.error('Error deleting task from server:', error);
+            }
+        }
+
+        /**
+         * Clear all tasks with confirmation
+         * Removes all tasks from local state and syncs to server in background
+         */
+        async function clearAllTasks() {
+            if (tasks.length === 0) return;
+
+            if (confirm('Are you sure you want to delete all tasks? This cannot be undone.')) {
+                // Store task IDs before clearing
+                const taskIds = tasks.map(t => t.id);
+
+                // Clear local and localStorage immediately
+                tasks = [];
+                saveTasks();
+                renderTasks();
+
+                // Sync to server in background - delete each task
+                for (const id of taskIds) {
+                    try {
+                        const response = await fetch(`/api/tasks/${id}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            }
+                        });
+
+                        if (!response.ok) {
+                            console.error(`Failed to delete task ${id} from server:`, response.status, response.statusText);
+                        }
+                    } catch (error) {
+                        console.error(`Error deleting task ${id} from server:`, error);
+                    }
+                }
+            }
+        }
+
+        /**
+         * Toggle task completion status
+         * Updates local state immediately and syncs to server in background
+         */
+        async function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+
+                // Update localStorage immediately
+                saveTasks();
+
+                // Show clapping emoji if task is marked as completed
+                if (task.completed) {
+                    const taskElement = event.target.closest('tr');
+                    if (taskElement) {
+                        showCompletionEmoji(taskElement);
+                    }
+
+                    // Check if all tasks are completed
+                    const allCompleted = tasks.every(t => t.completed);
+                    if (allCompleted && tasks.length > 0) {
+                        triggerCelebration();
+                    }
+                }
+
+                renderTasks();
+
+                // Sync to server in background
+                try {
+                    const response = await fetch(`/api/tasks/${id}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(task)
+                    });
+
+                    if (!response.ok) {
+                        console.error('Failed to update task on server:', response.status, response.statusText);
+                    }
+                } catch (error) {
+                    console.error('Error updating task on server:', error);
+                }
+            }
+        }
+
+        /**
+         * Validate that the selected due date is not in the past
+         * @param {string} dateString - Date in YYYY-MM-DD format
+         * @returns {boolean} - True if date is today or in the future, false if in the past
+         */
+        function validateDueDate(dateString) {
+            const selectedDate = new Date(dateString);
+            const today = new Date();
+            // Reset time to midnight for fair comparison
+            today.setHours(0, 0, 0, 0);
+            selectedDate.setHours(0, 0, 0, 0);
+            // Return true if selected date is today or in the future
+            return selectedDate >= today;
+        }
+
+        /**
+         * Check if a task is overdue (due date is in the past)
+         * @param {string} dueDate - Due date in YYYY-MM-DD format
+         * @returns {boolean} - True if task is overdue, false otherwise
+         */
+        function isOverdue(dueDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const taskDueDate = new Date(dueDate);
+            taskDueDate.setHours(0, 0, 0, 0);
+            // Return true if task due date is before today
+            return taskDueDate < today;
+        }
+
+        /**
+         * Get numeric priority for urgency level (higher number = higher priority)
+         * Used for sorting tasks by urgency
+         * @param {string} urgency - Urgency level: 'urgent', 'high', 'medium', 'low'
+         * @returns {number} - Priority value from 1 (low) to 4 (urgent)
+         */
+        function getUrgencyPriority(urgency) {
+            const priorityMap = {
+                'urgent': 4,
+                'high': 3,
+                'medium': 2,
+                'low': 1
+            };
+            return priorityMap[urgency] || 2; // Default to medium if invalid
+        }
+
+        /**
+         * Format a date string to a readable format
+         * @param {string} dateString - Date in YYYY-MM-DD format
+         * @returns {string} - Formatted date like "Dec 25, 2025"
+         */
+        function formatDate(dateString) {
+            const date = new Date(dateString + 'T00:00:00');
+            const options = { month: 'short', day: 'numeric', year: 'numeric' };
+            return date.toLocaleDateString('en-US', options);
+        }
+
+        /**
+         * Get sorted tasks based on current sort settings
+         * If user has selected a sort column, use that, otherwise use default sorting
+         */
+        function getSortedTasks() {
+            const sortedTasks = [...tasks];
+
+            if (currentSortColumn) {
+                // User-specified sort
+                sortedTasks.sort((a, b) => {
+                    let aVal, bVal;
+
+                    switch (currentSortColumn) {
+                        case 'text':
+                            aVal = a.text.toLowerCase();
+                            bVal = b.text.toLowerCase();
+                            return sortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+
+                        case 'category':
+                            aVal = a.category || 'private';
+                            bVal = b.category || 'private';
+                            return sortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+
+                        case 'urgency':
+                            aVal = getUrgencyPriority(a.urgency || 'medium');
+                            bVal = getUrgencyPriority(b.urgency || 'medium');
+                            return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+
+                        case 'dueDate':
+                            aVal = new Date(a.dueDate);
+                            bVal = new Date(b.dueDate);
+                            return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+
+                        default:
+                            return 0;
+                    }
+                });
+            } else {
+                // Default sorting: by overdue status, urgency, completion, then creation time
+                sortedTasks.sort((a, b) => {
+                    // First: Sort by overdue status - overdue tasks come first
+                    const aOverdue = isOverdue(a.dueDate);
+                    const bOverdue = isOverdue(b.dueDate);
+                    if (aOverdue && !bOverdue) return -1;
+                    if (!aOverdue && bOverdue) return 1;
+
+                    // Second: Sort by urgency level - higher urgency first (descending)
+                    const aPriority = getUrgencyPriority(a.urgency);
+                    const bPriority = getUrgencyPriority(b.urgency);
+                    if (aPriority !== bPriority) return bPriority - aPriority;
+
+                    // Third: Sort by completion status - incomplete tasks first
+                    if (!a.completed && b.completed) return -1;
+                    if (a.completed && !b.completed) return 1;
+
+                    // Finally: Sort by creation time (ID) - newer tasks last
+                    return a.id - b.id;
+                });
+            }
+
+            return sortedTasks;
+        }
+
+        /**
+         * Render all tasks to the DOM as table rows
+         */
+        function renderTasks() {
+            taskTableBody.innerHTML = '';
+
+            if (tasks.length === 0) {
+                taskTable.style.display = 'none';
+                emptyState.style.display = 'block';
+                taskCountText.textContent = '';
+                clearAllBtn.style.display = 'none';
+                return;
+            }
+
+            taskTable.style.display = 'table';
+            emptyState.style.display = 'none';
+
+            // Get sorted tasks based on current sort settings
+            const sortedTasks = getSortedTasks();
+
+            // Iterate through sorted tasks and render each one as a table row
+            sortedTasks.forEach(task => {
+                const tr = document.createElement('tr');
+                const overdue = isOverdue(task.dueDate);
+                tr.className = `${task.completed ? 'completed' : ''} ${overdue && !task.completed ? 'task-overdue' : ''}`;
+
+                // Get category class for styling (defaults to 'private' if not set)
+                const categoryClass = `category-${task.category || 'private'}`;
+                const categoryDisplay = (task.category || 'private').charAt(0).toUpperCase() + (task.category || 'private').slice(1);
+
+                // Get urgency level class and display name
+                const urgencyClass = `urgency-${task.urgency || 'medium'}`;
+                const urgencyDisplay = (task.urgency || 'medium').charAt(0).toUpperCase() + (task.urgency || 'medium').slice(1);
+
+                // Format the due date for display
+                const formattedDate = formatDate(task.dueDate);
+
+                // Build the overdue indicator if applicable
+                const overdueIndicator = overdue && !task.completed
+                    ? '<span class="overdue-indicator">⚠️ OVERDUE</span>'
+                    : '';
+
+                tr.innerHTML = `
+                    <td data-label="">
+                        <input
+                            type="checkbox"
+                            class="task-checkbox"
+                            ${task.completed ? 'checked' : ''}
+                            onchange="toggleTask(${task.id})"
+                        />
+                    </td>
+                    <td data-label="Task">
+                        <span class="task-text" onclick="openEditDialog(${task.id})" style="cursor: pointer;">${escapeHtml(task.text)}</span>
+                        ${overdueIndicator}
+                    </td>
+                    <td data-label="Category">
+                        <span class="task-category ${categoryClass}">${categoryDisplay}</span>
+                    </td>
+                    <td data-label="Urgency">
+                        <span class="urgency-badge ${urgencyClass}">${urgencyDisplay}</span>
+                    </td>
+                    <td data-label="Due Date">
+                        <span class="due-date-display">📅 Due: ${formattedDate}</span>
+                    </td>
+                    <td data-label="Actions">
+                        <button class="delete-btn" onclick="deleteTask(${task.id})">Delete</button>
+                    </td>
+                `;
+
+                taskTableBody.appendChild(tr);
+            });
+
+            // Calculate and update task completion statistics
+            const completedCount = tasks.filter(t => t.completed).length;
+            const totalCount = tasks.length;
+            const completionPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+            // Update counter text with detailed information
+            taskCountText.textContent = `${completedCount} of ${totalCount} tasks completed`;
+
+            // Update progress bar visualization
+            progressFill.style.width = `${completionPercentage}%`;
+            progressText.textContent = `${completionPercentage}% Complete`;
+            progressContainer.style.display = 'block';
+
+            // Show Clear All button
+            clearAllBtn.style.display = 'inline-block';
+        }
+
+        /**
+         * Handle table header clicks for sorting
+         * Toggles between ascending and descending for the selected column
+         * @param {string} column - The column to sort by ('text', 'category', 'urgency', 'dueDate')
+         */
+        function sortTasks(column) {
+            // Get all header elements
+            const headers = document.querySelectorAll('#taskTable th.sortable');
+
+            // Remove sort indicators from all headers
+            headers.forEach(header => {
+                header.classList.remove('sort-asc', 'sort-desc');
+            });
+
+            // If clicking the same column, toggle direction; if different column, start with ascending
+            if (currentSortColumn === column) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = column;
+                sortDirection = 'asc';
+            }
+
+            // Add appropriate class to the clicked header to show sort direction
+            const headerIndex = {
+                'text': 1,
+                'category': 2,
+                'urgency': 3,
+                'dueDate': 4
+            }[column];
+
+            if (headerIndex !== undefined && headers[headerIndex - 1]) {
+                const headerElement = headers[headerIndex - 1];
+                headerElement.classList.add(sortDirection === 'asc' ? 'sort-asc' : 'sort-desc');
+
+                // Update the sort indicator content
+                const indicator = headerElement.querySelector('.sort-indicator');
+                if (indicator) {
+                    indicator.textContent = sortDirection === 'asc' ? ' ↑' : ' ↓';
+                }
+            }
+
+            // Re-render tasks with new sorting
+            renderTasks();
+        }
+
+        /**
+         * Save tasks to Local Storage
+         */
+        function saveTasks() {
+            localStorage.setItem('todos', JSON.stringify(tasks));
+        }
+
+        /**
+         * Escape HTML to prevent XSS
+         */
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /**
+         * Show clapping emoji animation on task completion
+         */
+        function showCompletionEmoji(taskElement) {
+            const emoji = document.createElement('span');
+            emoji.className = 'completion-emoji';
+            emoji.textContent = '👏';
+            taskElement.appendChild(emoji);
+
+            // Remove the emoji after animation completes
+            setTimeout(() => {
+                emoji.remove();
+            }, 600);
+        }
+
+        /**
+         * Trigger celebration animation when all tasks are completed
+         */
+        function triggerCelebration() {
+            celebration.style.display = 'block';
+
+            // Create falling emojis
+            const celebrationEmojis = ['🎉', '👏', '🌟', '✨', '🎊', '🏆'];
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    const emoji = document.createElement('div');
+                    emoji.className = 'celebration-emoji';
+                    emoji.textContent = celebrationEmojis[Math.floor(Math.random() * celebrationEmojis.length)];
+
+                    const startX = Math.random() * window.innerWidth;
+                    const startY = -50;
+                    emoji.style.left = startX + 'px';
+                    emoji.style.top = startY + 'px';
+
+                    const endX = (Math.random() - 0.5) * 300;
+                    const endY = window.innerHeight + 100;
+                    emoji.style.setProperty('--tx', endX + 'px');
+                    emoji.style.setProperty('--ty', endY + 'px');
+
+                    celebration.appendChild(emoji);
+
+                    // Remove emoji after animation
+                    setTimeout(() => {
+                        emoji.remove();
+                    }, 2000);
+                }, i * 100);
+            }
+
+            // Show center celebration text
+            setTimeout(() => {
+                const centerText = document.createElement('div');
+                centerText.className = 'celebration-text';
+                centerText.textContent = '🎉 All Done! 🎉';
+                celebration.appendChild(centerText);
+
+                setTimeout(() => {
+                    centerText.remove();
+                    celebration.style.display = 'none';
+                }, 2500);
+            }, 300);
+        }
+
+        /**
+         * Open the edit dialog for a specific task
+         * Populates the form with current task data
+         */
+        function openEditDialog(taskId) {
+            // Find the task in the tasks array
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) {
+                console.error('Task not found:', taskId);
+                return;
+            }
+
+            // Store the current editing task ID
+            currentEditingTaskId = taskId;
+
+            // Populate the form fields with task data
+            editTaskText.value = task.text;
+            editTaskCategory.value = task.category || 'private';
+            editTaskUrgency.value = task.urgency || 'medium';
+            editTaskDueDate.value = task.dueDate;
+            editTaskCompleted.checked = task.completed || false;
+
+            // Show the modal dialog
+            editModal.classList.add('show');
+
+            // Focus on the first field
+            editTaskText.focus();
+        }
+
+        /**
+         * Close the edit dialog
+         */
+        function closeEditDialog() {
+            // Reset the form
+            editForm.reset();
+            currentEditingTaskId = null;
+
+            // Hide the modal dialog
+            editModal.classList.remove('show');
+        }
+
+        /**
+         * Update a task with new values and sync to server
+         * Sends PUT request to /api/tasks/<id> with updated data
+         */
+        async function updateTask() {
+            // Validate that we have a task being edited
+            if (!currentEditingTaskId) {
+                alert('No task selected for editing');
+                return;
+            }
+
+            // Validate form inputs
+            const taskText = editTaskText.value.trim();
+            if (!taskText) {
+                alert('Please enter a task description');
+                editTaskText.focus();
+                return;
+            }
+
+            const selectedDueDate = editTaskDueDate.value;
+            if (!selectedDueDate) {
+                alert('Please select a due date');
+                editTaskDueDate.focus();
+                return;
+            }
+
+            // Find the task in the local array
+            const taskIndex = tasks.findIndex(t => t.id === currentEditingTaskId);
+            if (taskIndex === -1) {
+                alert('Task not found');
+                closeEditDialog();
+                return;
+            }
+
+            // Update the task in local state
+            const updatedTask = {
+                ...tasks[taskIndex],
+                text: taskText,
+                category: editTaskCategory.value,
+                urgency: editTaskUrgency.value,
+                dueDate: selectedDueDate,
+                completed: editTaskCompleted.checked
+            };
+
+            // Update in local array
+            tasks[taskIndex] = updatedTask;
+            saveTasks();
+            renderTasks();
+
+            // Close the dialog
+            closeEditDialog();
+
+            // Sync to server in background
+            try {
+                const response = await fetch(`/api/tasks/${currentEditingTaskId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(updatedTask)
+                });
+
+                if (!response.ok) {
+                    console.error('Failed to update task on server:', response.status, response.statusText);
+                }
+            } catch (error) {
+                console.error('Error updating task on server:', error);
+            }
+        }
+
+        /**
+         * Close edit dialog when clicking outside the dialog
+         */
+        editModal.addEventListener('click', (e) => {
+            if (e.target === editModal) {
+                closeEditDialog();
+            }
+        });
+
+        /**
+         * Close edit dialog on Escape key
+         */
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && editModal.classList.contains('show')) {
+                closeEditDialog();
+            }
+        });
+
+        /**
+         * Run analysis on tasks and open results in new tab
+         * Shows loader while analysis is running
+         */
+        async function runAnalysis() {
+            try {
+                // Show loader
+                analysisLoader.classList.add('show');
+
+                // Call backend endpoint to run analysis
+                const response = await fetch('/api/analysis', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Analysis failed');
+                }
+
+                // Get analysis data as JSON
+                const analysisData = await response.json();
+
+                // Create a new window/tab with results
+                const resultsWindow = window.open('', 'TaskAnalysisResults', 'width=1200,height=900');
+
+                // Generate HTML content with analysis data
+                const htmlContent = generateAnalysisHTML(analysisData);
+
+                // Write the HTML to the new window
+                resultsWindow.document.write(htmlContent);
+                resultsWindow.document.close();
+
+                // Hide loader
+                analysisLoader.classList.remove('show');
+
+            } catch (error) {
+                analysisLoader.classList.remove('show');
+                console.error('Error running analysis:', error);
+                alert('Error generating analysis report. Please try again.');
+            }
+        }
+
+        /**
+         * Generate HTML content for analysis results
+         */
+        function generateAnalysisHTML(data) {
+            const urgencyDisplay = {
+                'urgent': 'Urgent',
+                'high': 'High',
+                'medium': 'Medium',
+                'low': 'Low'
+            };
+
+            const html = `
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Task Analysis Report</title>
+                <style>
+                    * {
+                        margin: 0;
+                        padding: 0;
+                        box-sizing: border-box;
+                    }
+                    body {
+                        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        min-height: 100vh;
+                        padding: 30px 20px;
+                    }
+                    .container {
+                        max-width: 1400px;
+                        margin: 0 auto;
+                        background: white;
+                        border-radius: 12px;
+                        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+                        overflow: hidden;
+                    }
+                    .header {
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        color: white;
+                        padding: 30px;
+                        text-align: center;
+                    }
+                    .header h1 {
+                        font-size: 32px;
+                        margin-bottom: 10px;
+                    }
+                    .header p {
+                        font-size: 16px;
+                        opacity: 0.9;
+                    }
+                    .content {
+                        padding: 40px;
+                    }
+                    .stats-grid {
+                        display: grid;
+                        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                        gap: 20px;
+                        margin-bottom: 40px;
+                    }
+                    .stat-card {
+                        background: #f8f9fa;
+                        border-left: 4px solid #667eea;
+                        padding: 20px;
+                        border-radius: 8px;
+                    }
+                    .stat-card h3 {
+                        color: #666;
+                        font-size: 14px;
+                        font-weight: 600;
+                        text-transform: uppercase;
+                        margin-bottom: 10px;
+                    }
+                    .stat-card .value {
+                        font-size: 32px;
+                        font-weight: bold;
+                        color: #333;
+                    }
+                    .stat-card .subtitle {
+                        font-size: 12px;
+                        color: #999;
+                        margin-top: 8px;
+                    }
+                    .section {
+                        margin-bottom: 40px;
+                    }
+                    .section h2 {
+                        font-size: 20px;
+                        color: #333;
+                        margin-bottom: 20px;
+                        padding-bottom: 10px;
+                        border-bottom: 2px solid #667eea;
+                    }
+                    .breakdown {
+                        display: grid;
+                        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                        gap: 15px;
+                    }
+                    .breakdown-item {
+                        background: #f8f9fa;
+                        padding: 15px;
+                        border-radius: 6px;
+                        border-left: 3px solid #667eea;
+                    }
+                    .breakdown-item .label {
+                        font-size: 14px;
+                        color: #666;
+                        font-weight: 600;
+                    }
+                    .breakdown-item .count {
+                        font-size: 24px;
+                        font-weight: bold;
+                        color: #667eea;
+                        margin-top: 8px;
+                    }
+                    .breakdown-item .percentage {
+                        font-size: 12px;
+                        color: #999;
+                        margin-top: 4px;
+                    }
+                    .progress-bar {
+                        background: #e0e0e0;
+                        height: 8px;
+                        border-radius: 4px;
+                        overflow: hidden;
+                        margin-top: 10px;
+                    }
+                    .progress-fill {
+                        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+                        height: 100%;
+                        transition: width 0.3s ease;
+                    }
+                    .alert {
+                        background: #fee2e2;
+                        border-left: 4px solid #dc2626;
+                        padding: 15px;
+                        border-radius: 6px;
+                        margin-bottom: 20px;
+                    }
+                    .alert h3 {
+                        color: #dc2626;
+                        font-size: 16px;
+                        margin-bottom: 8px;
+                    }
+                    .alert p {
+                        color: #666;
+                        margin: 5px 0;
+                    }
+                    .task-item {
+                        background: #f8f9fa;
+                        padding: 15px;
+                        border-radius: 6px;
+                        margin-bottom: 10px;
+                        border-left: 3px solid #dc2626;
+                    }
+                    .task-item .task-text {
+                        font-weight: 600;
+                        color: #333;
+                    }
+                    .task-item .task-details {
+                        font-size: 12px;
+                        color: #999;
+                        margin-top: 8px;
+                    }
+                    @media (max-width: 768px) {
+                        .content {
+                            padding: 20px;
+                        }
+                        .header h1 {
+                            font-size: 24px;
+                        }
+                        .stat-card .value {
+                            font-size: 24px;
+                        }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="container">
+                    <div class="header">
+                        <h1>Task Analysis Report</h1>
+                        <p>Generated: ${new Date().toLocaleString()}</p>
+                    </div>
+                    <div class="content">
+                        <!-- Summary Statistics -->
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <h3>Total Tasks</h3>
+                                <div class="value">${data.total_tasks}</div>
+                            </div>
+                            <div class="stat-card">
+                                <h3>Completed</h3>
+                                <div class="value">${data.completed_tasks}</div>
+                                <div class="subtitle">${data.completion_percentage.toFixed(1)}% complete</div>
+                            </div>
+                            <div class="stat-card">
+                                <h3>Incomplete</h3>
+                                <div class="value">${data.incomplete_tasks}</div>
+                                <div class="subtitle">${(100 - data.completion_percentage).toFixed(1)}% remaining</div>
+                            </div>
+                        </div>
+
+                        <!-- Completion Progress -->
+                        <div class="section">
+                            <h2>Completion Progress</h2>
+                            <div class="breakdown-item">
+                                <div class="label">Overall Completion</div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: ${data.completion_percentage}%"></div>
+                                </div>
+                                <div class="percentage">${data.completion_percentage.toFixed(1)}% (${data.completed_tasks} of ${data.total_tasks})</div>
+                            </div>
+                        </div>
+
+                        <!-- Urgency Breakdown -->
+                        <div class="section">
+                            <h2>Urgency Breakdown</h2>
+                            <div class="breakdown">
+                                ${['urgent', 'high', 'medium', 'low'].map(level => {
+                                    const count = data.urgency_breakdown[level] || 0;
+                                    const percentage = data.total_tasks > 0 ? (count / data.total_tasks * 100).toFixed(1) : 0;
+                                    return `
+                                    <div class="breakdown-item">
+                                        <div class="label">${urgencyDisplay[level]}</div>
+                                        <div class="count">${count}</div>
+                                        <div class="percentage">${percentage}%</div>
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Category Breakdown -->
+                        <div class="section">
+                            <h2>Category Breakdown</h2>
+                            <div class="breakdown">
+                                ${Object.entries(data.category_breakdown).map(([category, count]) => {
+                                    const percentage = data.total_tasks > 0 ? (count / data.total_tasks * 100).toFixed(1) : 0;
+                                    return `
+                                    <div class="breakdown-item">
+                                        <div class="label">${category.charAt(0).toUpperCase() + category.slice(1)}</div>
+                                        <div class="count">${count}</div>
+                                        <div class="percentage">${percentage}%</div>
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Due Date Analysis -->
+                        <div class="section">
+                            <h2>Due Date Analysis</h2>
+                            <div class="breakdown">
+                                <div class="breakdown-item">
+                                    <div class="label">Overdue</div>
+                                    <div class="count">${data.due_date_analysis.overdue}</div>
+                                </div>
+                                <div class="breakdown-item">
+                                    <div class="label">Due Today</div>
+                                    <div class="count">${data.due_date_analysis.due_today}</div>
+                                </div>
+                                <div class="breakdown-item">
+                                    <div class="label">Due in 7 Days</div>
+                                    <div class="count">${data.due_date_analysis.due_soon}</div>
+                                </div>
+                                <div class="breakdown-item">
+                                    <div class="label">Due Later</div>
+                                    <div class="count">${data.due_date_analysis.future}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Next Action Required -->
+                        ${data.next_action ? `
+                        <div class="section">
+                            <h2>Next Action Required</h2>
+                            <div class="alert">
+                                <h3>Priority Task</h3>
+                                <p><strong>Task:</strong> ${data.next_action.text}</p>
+                                <p><strong>Urgency:</strong> ${urgencyDisplay[data.next_action.urgency]}</p>
+                                <p><strong>Category:</strong> ${data.next_action.category.charAt(0).toUpperCase() + data.next_action.category.slice(1)}</p>
+                                <p><strong>Due Date:</strong> ${data.next_action.due_date}</p>
+                                <p><strong>Status:</strong> ${data.next_action.status}</p>
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        <!-- Overdue Tasks -->
+                        ${data.overdue_tasks && data.overdue_tasks.length > 0 ? `
+                        <div class="section">
+                            <h2>Overdue Tasks</h2>
+                            ${data.overdue_tasks.map(task => `
+                                <div class="task-item">
+                                    <div class="task-text">${task.text}</div>
+                                    <div class="task-details">
+                                        Overdue by ${task.days_overdue} day(s) | Urgency: ${urgencyDisplay[task.urgency]} | Category: ${task.category.charAt(0).toUpperCase() + task.category.slice(1)}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            </body>
+            </html>
+            `;
+
+            return html;
+        }
+    </script>
+</body>
+</html>
